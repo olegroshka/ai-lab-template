@@ -1,0 +1,27 @@
+{
+  "$comment": "For agents: per-machine release, plan approvals and leases. Only the coordinator edits it, after quoting the owner. Read it before any work on a machine. Every machine starts held.",
+  "schema_version": 1,
+  "nodes": [
+    {
+      "node": "node-1",
+      "release": null,
+      "protected_work": null,
+      "plan_approvals": [],
+      "leases": []
+    },
+    {
+      "node": "node-2",
+      "release": null,
+      "protected_work": null,
+      "plan_approvals": [],
+      "leases": []
+    },
+    {
+      "node": "node-3",
+      "release": null,
+      "protected_work": null,
+      "plan_approvals": [],
+      "leases": []
+    }
+  ]
+}

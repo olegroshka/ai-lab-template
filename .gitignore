@@ -1,0 +1,56 @@
+# For agents and people: what Git must never pick up. Read before you add a new kind of file.
+
+# Private and local: keys, prompts, datasets, chat history, raw logs, the private-terms list
+.local/
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.p12
+*.kdbx
+id_rsa*
+id_ed25519*
+*.token
+secrets.*
+credentials.*
+
+# Model weights and other large binaries: keep them outside the repository
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+*.tflite
+*.mlmodel
+*.npz
+/models/
+/weights/
+
+# Logs, databases, caches and archives
+*.log
+logs/
+*.sqlite
+*.sqlite3
+*.db
+*.zip
+*.tar
+*.tar.gz
+*.7z
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+
+# Editors and agents' own local state
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+CLAUDE.local.md

@@ -1,0 +1,64 @@
+{
+  "$comment": "For agents: the shape of tasks.json. Read it before you add or change a task; check.py applies it on every run.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Task ledger for one iteration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "iteration", "tasks"],
+  "properties": {
+    "$comment": {"type": "string"},
+    "schema_version": {"const": 1},
+    "iteration": {"type": "string", "pattern": "^[0-9]{3}$"},
+    "tasks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/task"}}
+  },
+  "$defs": {
+    "task_id": {
+      "description": "T<iteration number without leading zeros>-<two digits>, such as T0-01 in iteration 000, plus -<node> for a task that runs on one machine.",
+      "type": "string",
+      "pattern": "^T[0-9]+-[0-9]{2}(-[a-z0-9]+)*$"
+    },
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "owner", "node", "depends_on", "status", "gate", "acceptance", "evidence", "blockers"],
+      "properties": {
+        "id": {"$ref": "#/$defs/task_id"},
+        "title": {"type": "string", "minLength": 1},
+        "owner": {
+          "description": "Who carries the task out: owner, coordinator, or the node id of the machine's agent.",
+          "$ref": "#/$defs/name"
+        },
+        "node": {
+          "description": "The machine the task runs on, or null for work that touches no machine and for a package not yet split into one task per machine.",
+          "anyOf": [{"$ref": "#/$defs/name"}, {"type": "null"}]
+        },
+        "depends_on": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/task_id"}},
+        "status": {"enum": ["proposed", "ready", "assigned", "running", "blocked", "review", "accepted", "dropped"]},
+        "gate": {
+          "description": "none: allowed while held. release: needs the owner's release. plan: also an approved plan. lease: also a live lease. owner: the owner's decision.",
+          "enum": ["none", "release", "plan", "lease", "owner"]
+        },
+        "acceptance": {"type": "string", "minLength": 1},
+        "evidence": {
+          "description": "Repository paths of the records that show the result. Each must exist.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "blockers": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "notes": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "accepted"}}, "required": ["status"]},
+          "then": {"properties": {"evidence": {"minItems": 1}}}
+        },
+        {
+          "if": {"properties": {"status": {"const": "blocked"}}, "required": ["status"]},
+          "then": {"properties": {"blockers": {"minItems": 1}}}
+        }
+      ]
+    }
+  }
+}

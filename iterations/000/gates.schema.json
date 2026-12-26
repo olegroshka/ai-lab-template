@@ -1,0 +1,98 @@
+{
+  "$comment": "For agents: the shape of release-gates.json. Read it before the coordinator records a release, an approval or a lease; check.py applies it.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Per-machine release, plan approvals and leases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "nodes"],
+  "properties": {
+    "$comment": {"type": "string"},
+    "schema_version": {"const": 1},
+    "nodes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/node"}}
+  },
+  "$defs": {
+    "utc": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
+    "task_id": {"type": "string", "pattern": "^T[0-9]+-[0-9]{2}(-[a-z0-9]+)*$"},
+    "owner_words": {
+      "description": "The owner's own words, quoted exactly, with when and where they were given.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "quote", "source"],
+      "properties": {
+        "at": {"$ref": "#/$defs/utc"},
+        "quote": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "minLength": 1}
+      }
+    },
+    "release": {
+      "description": "The owner's release of one machine, quoted exactly. until is the end the owner gave, in UTC; the node agent stops before it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "quote", "source"],
+      "properties": {
+        "at": {"$ref": "#/$defs/utc"},
+        "quote": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "minLength": 1},
+        "until": {"$ref": "#/$defs/utc"}
+      }
+    },
+    "protected_work": {
+      "description": "A node agent's own check of the owner's work on the machine: the state of any protected job now, never inferred from idle GPU or elapsed time, and next_window, the UTC start of the owner's next recurring protected window, if the machine has one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "state", "checked_by", "evidence"],
+      "properties": {
+        "at": {"$ref": "#/$defs/utc"},
+        "state": {"enum": ["none", "finished", "running", "unknown"]},
+        "checked_by": {"$ref": "#/$defs/name"},
+        "evidence": {"type": "string", "minLength": 1},
+        "next_window": {"$ref": "#/$defs/utc"}
+      }
+    },
+    "plan_approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["plan", "sha256", "tasks", "approval"],
+      "properties": {
+        "plan": {"type": "string", "pattern": "^iterations/[0-9]{3}/plans/[^/]+\\.md$"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "tasks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/task_id"}},
+        "approval": {"$ref": "#/$defs/owner_words"}
+      }
+    },
+    "lease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task", "holder", "granted_at", "expires_at", "granted_by"],
+      "properties": {
+        "task": {"$ref": "#/$defs/task_id"},
+        "holder": {"$ref": "#/$defs/name"},
+        "granted_at": {"$ref": "#/$defs/utc"},
+        "expires_at": {"$ref": "#/$defs/utc"},
+        "granted_by": {"const": "coordinator"},
+        "ended_at": {"$ref": "#/$defs/utc"},
+        "end_evidence": {"type": "string", "minLength": 1}
+      },
+      "dependentRequired": {"ended_at": ["end_evidence"], "end_evidence": ["ended_at"]}
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node", "release", "protected_work", "plan_approvals", "leases"],
+      "properties": {
+        "node": {"$ref": "#/$defs/name"},
+        "release": {"anyOf": [{"$ref": "#/$defs/release"}, {"type": "null"}]},
+        "protected_work": {"anyOf": [{"$ref": "#/$defs/protected_work"}, {"type": "null"}]},
+        "plan_approvals": {"type": "array", "items": {"$ref": "#/$defs/plan_approval"}},
+        "leases": {"type": "array", "items": {"$ref": "#/$defs/lease"}}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"leases": {"minItems": 1}}, "required": ["leases"]},
+          "then": {"properties": {"plan_approvals": {"minItems": 1}}}
+        }
+      ]
+    }
+  }
+}

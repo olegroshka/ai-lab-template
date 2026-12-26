@@ -1,0 +1,135 @@
+{
+  "$comment": "For agents: the shape of the JSON records under inventory/nodes/<node>/. Read it before you write or review one; check.py applies it.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Machine records",
+  "type": "object",
+  "required": ["kind"],
+  "properties": {"kind": {"enum": ["inventory", "models"]}},
+  "allOf": [
+    {"if": {"properties": {"kind": {"const": "inventory"}}}, "then": {"$ref": "#/$defs/inventory"}},
+    {"if": {"properties": {"kind": {"const": "models"}}}, "then": {"$ref": "#/$defs/models"}}
+  ],
+  "$defs": {
+    "utc": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
+    "text_or_null": {"type": ["string", "null"]},
+    "count_or_null": {"type": ["integer", "null"], "minimum": 0},
+    "found": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "path"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1}
+      }
+    },
+    "inventory": {
+      "description": "Written by scripts/inventory/collect.py. A dated record: never edited.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "kind", "node", "observed_at", "collector", "baseline_commit", "os", "cpu",
+                   "memory", "gpus", "disks", "engines", "tools", "unknown", "redactions"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "kind": {"const": "inventory"},
+        "node": {"$ref": "#/$defs/name"},
+        "observed_at": {"$ref": "#/$defs/utc"},
+        "collector": {"type": "string", "pattern": "^collect\\.py/[0-9]+\\.[0-9]+$"},
+        "baseline_commit": {"anyOf": [{"type": "string", "pattern": "^[0-9a-f]{7,64}$"}, {"type": "null"}]},
+        "os": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["family", "release", "version", "arch"],
+          "properties": {
+            "family": {"enum": ["windows", "linux", "macos", "other"]},
+            "release": {"$ref": "#/$defs/text_or_null"},
+            "version": {"$ref": "#/$defs/text_or_null"},
+            "arch": {"$ref": "#/$defs/text_or_null"}
+          }
+        },
+        "cpu": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["model", "logical_cores"],
+          "properties": {
+            "model": {"$ref": "#/$defs/text_or_null"},
+            "logical_cores": {"$ref": "#/$defs/count_or_null"}
+          }
+        },
+        "memory": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["total_bytes"],
+          "properties": {"total_bytes": {"$ref": "#/$defs/count_or_null"}}
+        },
+        "gpus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["vendor", "model", "memory_mib", "driver", "source"],
+            "properties": {
+              "vendor": {"$ref": "#/$defs/text_or_null"},
+              "model": {"$ref": "#/$defs/text_or_null"},
+              "memory_mib": {"$ref": "#/$defs/count_or_null"},
+              "driver": {"$ref": "#/$defs/text_or_null"},
+              "source": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "disks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mount", "filesystem", "total_bytes", "free_bytes"],
+            "properties": {
+              "mount": {"type": "string", "minLength": 1},
+              "filesystem": {"$ref": "#/$defs/text_or_null"},
+              "total_bytes": {"type": "integer", "minimum": 0},
+              "free_bytes": {"type": "integer", "minimum": 0}
+            }
+          }
+        },
+        "engines": {"type": "array", "items": {"$ref": "#/$defs/found"}},
+        "tools": {"type": "array", "items": {"$ref": "#/$defs/found"}},
+        "unknown": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "redactions": {"type": "integer", "minimum": 0}
+      }
+    },
+    "models": {
+      "description": "models.json, a living list kept by the node agent: every model file kept on the machine, with its licence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "kind", "node", "updated_at", "models"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "kind": {"const": "models"},
+        "node": {"$ref": "#/$defs/name"},
+        "updated_at": {"$ref": "#/$defs/utc"},
+        "models": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "source", "revision", "file", "sha256", "quantization", "licence", "licence_url",
+                         "licence_allows", "served"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "source": {"description": "The maker's own page or repository.", "type": "string", "minLength": 1},
+              "revision": {"$ref": "#/$defs/text_or_null"},
+              "file": {"type": "string", "minLength": 1},
+              "sha256": {"anyOf": [{"type": "string", "pattern": "^[0-9a-f]{64}$"}, {"type": "null"}]},
+              "quantization": {"$ref": "#/$defs/text_or_null"},
+              "licence": {"description": "An SPDX id, or the licence's own name.", "type": "string", "minLength": 1},
+              "licence_url": {"type": "string", "minLength": 1},
+              "licence_allows": {"enum": ["personal-and-commercial", "personal-only", "research-only", "unclear"]},
+              "use_policy": {"$ref": "#/$defs/text_or_null"},
+              "served": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

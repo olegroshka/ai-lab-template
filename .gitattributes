@@ -1,0 +1,5 @@
+# For agents and people: line endings. LF everywhere, so the shell hook runs and plan hashes match on every OS.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary

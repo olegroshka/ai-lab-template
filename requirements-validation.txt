@@ -1,0 +1,2 @@
+# For people and agents: what check.py needs. Install once per clone: python -m pip install -r requirements-validation.txt
+jsonschema>=4.18,<5

@@ -1,0 +1,33 @@
+# For maintainers and agents: the pre-push checks, run by GitHub on every push and pull request. Read before changing CI.
+# The actions are pinned to major version tags, not commit shas. Pin them to full commit shas if your policy needs it.
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]  # the oldest Python the README supports, and a current one
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the validation requirements
+        run: python -m pip install -r requirements-validation.txt
+      - name: Check the ledger, gates, records and links
+        run: python -B scripts/validate/check.py
+      - name: Run the tests
+        run: python -B -m unittest discover -s tests
+      - name: Scan the whole tree for private data
+        run: python -B scripts/validate/private_scan.py
