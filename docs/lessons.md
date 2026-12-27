@@ -29,22 +29,23 @@ Rules of thumb for any home cluster. Each is a rule, then why. Add your own at t
 15. **Cap tool output in chat apps.** Some resend every earlier tool result on each turn, so a few long page reads fill the context; check yours.
 16. **Offer each model only the tools it needs.** Tool descriptions cost context, and smaller models choose worse from long lists.
 17. **Give a thinking model an output budget that covers its thinking.** Thinking tokens count against the limit, so a small limit cuts the answer off before it starts.
+18. **Set every sampling value in each served preset, with the reason.** Whatever a preset leaves unset, the engine fills in with its own defaults, so you serve a setup that nobody chose.
 
 ## Running services
 
-18. **Never fall back silently to another model or provider.** A silent fallback sends data where nobody approved it, and hides the outage.
-19. **Retry a missing dependency forever with backoff, and log only changes of state.** Machines reboot in any order, a service that gives up stays down, and a log line per attempt buries the real error.
-20. **Say "degraded: waiting for X since T" rather than ok or a crash.** People and agents can then tell slow from broken.
-21. **Never start half-configured.** A service that reads a dependency once at start and drops what is missing fails quietly until someone restarts it.
-22. **Stop promptly when told to stop.** A slow stop gets killed, and the next start takes longer.
-23. **Test reboots by pulling the plug on each dependency, then touch nothing.** Boot order differs each time, and only a hands-off recovery counts.
-24. **Set update and restart policies on serving machines.** An automatic OS restart in the middle of a run voids it.
-25. **Back up chat history before real work goes in, and test a restore.** An untested backup is a hope.
+19. **Never fall back silently to another model or provider.** A silent fallback sends data where nobody approved it, and hides the outage.
+20. **Retry a missing dependency forever with backoff, and log only changes of state.** Machines reboot in any order, a service that gives up stays down, and a log line per attempt buries the real error.
+21. **Say "degraded: waiting for X since T" rather than ok or a crash.** People and agents can then tell slow from broken.
+22. **Never start half-configured.** A service that reads a dependency once at start and drops what is missing fails quietly until someone restarts it.
+23. **Stop promptly when told to stop.** A slow stop gets killed, and the next start takes longer.
+24. **Test reboots by pulling the plug on each dependency, then touch nothing.** Boot order differs each time, and only a hands-off recovery counts.
+25. **Set update and restart policies on serving machines.** An automatic OS restart in the middle of a run voids it.
+26. **Back up chat history before real work goes in, and test a restore.** An untested backup is a hope.
 
 ## Privacy and tooling
 
-26. **Keep the owner's personal content out of the shared record.** Every agent and every future clone reads it; personal content belongs in `.local/`.
-27. **Redact at the source, including shortened paths.** Logs cut paths short, and a rule written for whole paths misses the shortened ones.
-28. **A push scan only checks what is added from now on.** Scan the whole tree once; old commits keep what they had.
-29. **On Windows, check that `python3` really runs.** It can be a store placeholder that only prints a message, and scripts then fail in confusing ways.
-30. **Your coding agent's provider sees what the agent reads.** Keep agents in the clone and out of personal folders; even a file name can be private.
+27. **Keep the owner's personal content out of the shared record.** Every agent and every future clone reads it; personal content belongs in `.local/`.
+28. **Redact at the source, including shortened paths.** Logs cut paths short, and a rule written for whole paths misses the shortened ones.
+29. **A push scan only checks what is added from now on.** Scan the whole tree once; old commits keep what they had.
+30. **On Windows, check that `python3` really runs.** It can be a store placeholder that only prints a message, and scripts then fail in confusing ways.
+31. **Your coding agent's provider sees what the agent reads.** Keep agents in the clone and out of personal folders; even a file name can be private.
